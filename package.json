@@ -1,0 +1,16 @@
+{
+  "name": "g3n",
+  "version": "1.0.0",
+  "type": "module",
+  "bin": {
+    "g3n": "./bin/g3n.ts"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@types/minimist": "^1.2.5",
+    "dotenv": "^17.2.1",
+    "minimist": "^1.2.8"
+  }
+}
