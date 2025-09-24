@@ -3,8 +3,7 @@
   "version": "1.0.4",
   "type": "module",
   "bin": {
-    "g3n": "./bin/g3n.ts",
-    "not3": "./bin/not3.ts"
+    "g3n": "./bin/g3n.ts"
   },
   "peerDependencies": {
     "typescript": "^5"
@@ -15,6 +14,7 @@
     "@babel/types": "^7.28.2",
     "@types/babel__traverse": "^7.28.0",
     "@types/minimist": "^1.2.5",
+    "dedent": "^1.7.0",
     "dotenv": "^17.2.1",
     "minimist": "^1.2.8"
   }

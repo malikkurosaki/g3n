@@ -61,12 +61,6 @@ function loadConfig(): Config {
     }
   }
 
-  // Debug: show loaded config (without showing actual token for security)
-//   console.log(`🔍 Config loaded:`);
-//   console.log(`   TOKEN: ${config.TOKEN ? '[SET]' : '[NOT SET]'}`);
-//   console.log(`   REPO: ${config.REPO || '[NOT SET]'}`);
-//   console.log(`   URL: ${config.URL || '[NOT SET]'}`);
-
   if (!config.TOKEN || !config.REPO) {
     console.error(`❌ Config invalid. Please set TOKEN=... and REPO=... inside ${CONFIG_FILE}`);
     process.exit(1);
@@ -86,9 +80,6 @@ async function fetchWithAuth(config: Config, url: string, options: RequestInit =
     'Authorization': `Token ${config.TOKEN}`,
     ...options.headers
   };
-
-  // Debug: log the URL being called
-//   console.log(`🔍 Calling URL: ${url}`);
 
   try {
     const response = await fetch(url, { ...options, headers });
