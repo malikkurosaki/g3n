@@ -1,14 +1,19 @@
 {
   "name": "g3n",
-  "version": "1.0.0",
+  "version": "1.0.4",
   "type": "module",
   "bin": {
-    "g3n": "./bin/g3n.ts"
+    "g3n": "./bin/g3n.ts",
+    "not3": "./bin/not3.ts"
   },
   "peerDependencies": {
     "typescript": "^5"
   },
   "dependencies": {
+    "@babel/parser": "^7.28.3",
+    "@babel/traverse": "^7.28.3",
+    "@babel/types": "^7.28.2",
+    "@types/babel__traverse": "^7.28.0",
     "@types/minimist": "^1.2.5",
     "dotenv": "^17.2.1",
     "minimist": "^1.2.8"
