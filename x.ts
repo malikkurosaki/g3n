@@ -1,327 +1,167 @@
 #!/usr/bin/env bun
-import * as fs from 'fs';
-import * as path from 'path';
-import * as os from 'os';
-import { execSync } from 'child_process';
+import { promises as fs } from "fs";
+import * as os from "os";
+import * as path from "path";
 
-const CONFIG_FILE = path.join(os.homedir(), '.note.conf');
+const CONFIG_FILE = path.join(os.homedir(), ".frpdev.conf");
 
-interface Config {
-  TOKEN?: string;
-  REPO?: string;
-  URL?: string;
+interface FrpConfig {
+  FRP_HOST: string;
+  FRP_PORT: string;
+  FRP_USER: string;
+  FRP_SECRET: string;
+  FRP_PROTO: string;
 }
 
-// --- Config management ---
-function createDefaultConfig(): void {
-  const defaultConfig = `TOKEN=
-REPO=
-URL=https://cld-dkr-makuro-seafile.wibudev.com/api2
+interface ProxyConf {
+  type?: string;
+  remotePort?: number;
+  subdomain?: string;
+  customDomains?: string[];
+}
+
+interface Proxy {
+  name?: string;
+  status?: string;
+  conf?: ProxyConf;
+}
+
+interface ProxyResponse {
+  proxies?: Proxy[];
+}
+
+async function ensureConfigFile(): Promise<void> {
+  try {
+    await fs.access(CONFIG_FILE);
+  } catch {
+    const template = `
+FRP_HOST=""
+FRP_USER=""
+FRP_SECRET=""
 `;
-  fs.writeFileSync(CONFIG_FILE, defaultConfig);
-}
-
-function editConfig(): void {
-  if (!fs.existsSync(CONFIG_FILE)) {
-    createDefaultConfig();
-  }
-  
-  const editor = process.env.EDITOR || 'vim';
-  try {
-    execSync(`${editor} "${CONFIG_FILE}"`, { stdio: 'inherit' });
-  } catch (error) {
-    console.error('❌ Failed to open editor');
+    console.error(`❌ Config not found. Template created at: ${CONFIG_FILE}`);
+    console.log(template);
     process.exit(1);
   }
 }
 
-function loadConfig(): Config {
-  if (!fs.existsSync(CONFIG_FILE)) {
-    console.error(`⚠️  Config file not found at ${CONFIG_FILE}`);
-    console.error('Run: bun note.ts config   to create/edit it.');
-    process.exit(1);
-  }
+async function loadConfig(): Promise<FrpConfig> {
+  await ensureConfigFile();
 
-  const configContent = fs.readFileSync(CONFIG_FILE, 'utf8');
-  const config: Config = {};
-  
-  for (const line of configContent.split('\n')) {
-    const trimmed = line.trim();
-    if (trimmed && !trimmed.startsWith('#')) {
-      const [key, ...valueParts] = trimmed.split('=');
-      if (key && valueParts.length > 0) {
-        let value = valueParts.join('=');
-        // Remove surrounding quotes if present
-        if ((value.startsWith('"') && value.endsWith('"')) || 
-            (value.startsWith("'") && value.endsWith("'"))) {
-          value = value.slice(1, -1);
-        }
-        config[key as keyof Config] = value;
-      }
+  const raw = await fs.readFile(CONFIG_FILE, "utf8");
+  const lines = raw
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const conf: Record<string, string> = {};
+  for (const line of lines) {
+    const [key, ...rest] = line.split("=");
+    if (!key) continue;
+    let value = rest.join("=").trim();
+
+    if (value.startsWith('"') && value.endsWith('"')) {
+      value = value.slice(1, -1);
     }
+    conf[key] = value;
   }
 
-  if (!config.TOKEN || !config.REPO) {
-    console.error(`❌ Config invalid. Please set TOKEN=... and REPO=... inside ${CONFIG_FILE}`);
-    process.exit(1);
-  }
-
-  if (!config.URL) {
-    console.error(`❌ Config invalid. Please set URL=... inside ${CONFIG_FILE}`);
-    process.exit(1);  
-  }
-
-  return config;
-}
-
-// --- HTTP helpers ---
-async function fetchWithAuth(config: Config, url: string, options: RequestInit = {}): Promise<Response> {
-  const headers = {
-    'Authorization': `Token ${config.TOKEN}`,
-    ...options.headers
+  return {
+    FRP_HOST: conf.FRP_HOST || "",
+    FRP_PORT: "443",
+    FRP_USER: conf.FRP_USER || "",
+    FRP_SECRET: conf.FRP_SECRET || "",
+    FRP_PROTO: "https",
   };
-
-  try {
-    const response = await fetch(url, { ...options, headers });
-    if (!response.ok) {
-      console.error(`❌ Request failed: ${response.status} ${response.statusText}`);
-      console.error(`🔍 URL: ${url}`);
-      console.error(`🔍 Headers:`, headers);
-      
-      // Try to get response body for more details
-      try {
-        const errorText = await response.text();
-        console.error(`🔍 Response body: ${errorText}`);
-      } catch (e) {
-        console.error('🔍 Could not read response body');
-      }
-      
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-    return response;
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('HTTP')) {
-      // Already handled above
-      process.exit(1);
-    }
-    console.error('❌ Network request failed:', error);
-    process.exit(1);
-  }
 }
 
-// --- Commands ---
-async function testConnection(config: Config): Promise<void> {
-  console.log('🔍 Testing connection...');
-  try {
-    // Test basic API endpoint
-    const response = await fetchWithAuth(config, `${config.URL}/ping/`);
-    const result = await response.text();
-    console.log(`✅ API connection successful: ${result}`);
-  } catch (error) {
-    console.log('⚠️  API ping failed, trying repo access...');
-    try {
-      // Try accessing the repo directly
-      const response = await fetchWithAuth(config, `${config.URL}/${config.REPO}/`);
-      const result = await response.text();
-      console.log(`✅ Repo access successful`);
-    } catch (error) {
-      console.error('❌ Both API ping and repo access failed');
-    }
-  }
-}
-
-async function listFiles(config: Config): Promise<void> {
-  const url = `${config.URL}/${config.REPO}/dir/?p=/`;
-  const response = await fetchWithAuth(config, url);
-  
-  try {
-    const files = await response.json();
-    for (const file of files as { name: string }[]) {
-      console.log(file.name);
-    }
-  } catch (error) {
-    console.error('❌ Failed to parse response');
-    process.exit(1);
-  }
-}
-
-async function catFile(config: Config, fileName: string): Promise<void> {
-  const downloadUrlResponse = await fetchWithAuth(config, `${config.URL}/${config.REPO}/file/?p=/${fileName}`);
-  const downloadUrl = (await downloadUrlResponse.text()).replace(/"/g, '');
-  
-  const contentResponse = await fetchWithAuth(config, downloadUrl);
-  const content = await contentResponse.text();
-  console.log(content);
-}
-
-async function uploadFile(config: Config, localFile: string, remoteFile?: string): Promise<void> {
-  if (!fs.existsSync(localFile)) {
-    console.error(`❌ File not found: ${localFile}`);
-    process.exit(1);
-  }
-
-  const remoteName = remoteFile || path.basename(localFile);
-  
-  // Get upload URL
-  const uploadUrlResponse = await fetchWithAuth(config, `${config.URL}/${config.REPO}/upload-link/?p=/`);
-  const uploadUrl = (await uploadUrlResponse.text()).replace(/"/g, '');
-
-  // Create FormData
-  const formData = new FormData();
-  const fileContent = fs.readFileSync(localFile);
-  const blob = new Blob([fileContent]);
-  formData.append('file', blob, remoteName);
-  formData.append('filename', remoteName);
-  formData.append('parent_dir', '/');
+async function fetchFrp(config: FrpConfig, url: string): Promise<ProxyResponse> {
+  const fullUrl = `${config.FRP_PROTO}://${config.FRP_HOST}:${config.FRP_PORT}${url}`;
 
   try {
-    await fetchWithAuth(config, uploadUrl, {
-      method: 'POST',
-      body: formData
+    const resp = await fetch(fullUrl, {
+      headers: {
+        Authorization:
+          "Basic " +
+          Buffer.from(`${config.FRP_USER}:${config.FRP_SECRET}`).toString("base64"),
+      },
     });
-    console.log(`✅ Uploaded ${localFile} → ${remoteName}`);
-  } catch (error) {
-    console.error('❌ Upload failed');
-    process.exit(1);
+
+    if (!resp.ok) return { proxies: [] };
+
+    return (await resp.json()) as ProxyResponse;
+  } catch {
+    return { proxies: [] };
   }
 }
 
-async function removeFile(config: Config, fileName: string): Promise<void> {
-  const url = `${config.URL}/${config.REPO}/file/?p=/${fileName}`;
-  await fetchWithAuth(config, url, { method: 'DELETE' });
-  console.log(`🗑️  Removed ${fileName}`);
+function sortProxies(proxies: Proxy[]): Proxy[] {
+  return [...proxies].sort((a, b) => {
+    const order = (status?: string) =>
+      status?.toLowerCase() === "online" || status?.toLowerCase() === "running"
+        ? 0
+        : 1;
+    return order(a.status) - order(b.status);
+  });
 }
 
-async function moveFile(config: Config, oldName: string, newName: string): Promise<void> {
-  const url = `${config.URL}/${config.REPO}/file/?p=/${oldName}`;
-  const formData = new FormData();
-  formData.append('operation', 'rename');
-  formData.append('newname', newName);
+function formatTable(headers: string[], rows: string[][]): string {
+  const allRows = [headers, ...rows];
+  const colWidths = headers.map((_, i) =>
+    Math.max(...allRows.map((row) => (row[i] || "").length)),
+  );
 
-  try {
-    await fetchWithAuth(config, url, {
-      method: 'POST',
-      body: formData
-    });
-    console.log(`✏️  Renamed ${oldName} → ${newName}`);
-  } catch (error) {
-    console.error('❌ Rename failed');
-    process.exit(1);
-  }
+  return allRows
+    .map((row) =>
+      row.map((cell, i) => (cell || "").padEnd(colWidths[i] ?? 0)).join("  ").trimEnd(),
+    )
+    .join("\n");
 }
 
-async function downloadFile(config: Config, remoteFile: string, localFile?: string): Promise<void> {
-  const localName = localFile || remoteFile;
-  
-  // Get download URL
-  const downloadUrlResponse = await fetchWithAuth(config, `${config.URL}/${config.REPO}/file/?p=/${remoteFile}`);
-  const downloadUrl = (await downloadUrlResponse.text()).replace(/"/g, '');
+async function printTable(
+  title: string,
+  headers: string[],
+  rows: string[][],
+): Promise<void> {
+  console.log(`========== ${title} ==========`);
 
-  try {
-    const fileResponse = await fetchWithAuth(config, downloadUrl);
-    const arrayBuffer = await fileResponse.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-    
-    fs.writeFileSync(localName, buffer);
-    console.log(`⬇️  Downloaded ${remoteFile} → ${localName}`);
-  } catch (error) {
-    console.error('❌ Download failed');
-    process.exit(1);
-  }
-}
-
-function showHelp(): void {
-  console.log(`note - simple CLI for Seafile notes
-Usage:
-  bun note.ts ls                      List files
-  bun note.ts cat <file>              Show file content
-  bun note.ts cp <local> [remote]     Upload file
-  bun note.ts rm <remote>             Remove file
-  bun note.ts mv <old> <new>          Rename/move file
-  bun note.ts get <remote> [local]    Download file
-  bun note.ts test                    Test API connection
-  bun note.ts config                  Edit config (~/.note.conf)
-
-Config (~/.note.conf):
-  TOKEN=your_seafile_token
-  REPO=repos/<repo-id>
-  URL=your_seafile_url/api2`);
-}
-
-// --- Main ---
-async function not3(): Promise<void> {
-  const args = process.argv.slice(2);
-  const cmd = args[0] || 'help';
-
-  // Handle config command
-  if (cmd === 'config') {
-    editConfig();
+  if (rows.length === 0) {
+    console.log("No proxies found.\n");
     return;
   }
 
-  // Load config for other commands
-  const config = loadConfig();
-
-  switch (cmd) {
-    case 'test':
-      await testConnection(config);
-      break;
-
-    case 'ls':
-      await listFiles(config);
-      break;
-
-    case 'cat':
-      if (!args[1]) {
-        console.error('Usage: bun note.ts cat <file>');
-        process.exit(1);
-      }
-      await catFile(config, args[1]);
-      break;
-
-    case 'cp':
-      if (!args[1]) {
-        console.error('Usage: bun note.ts cp <local_file> [remote_file]');
-        process.exit(1);
-      }
-      await uploadFile(config, args[1], args[2]);
-      break;
-
-    case 'rm':
-      if (!args[1]) {
-        console.error('Usage: bun note.ts rm <remote_file>');
-        process.exit(1);
-      }
-      await removeFile(config, args[1]);
-      break;
-
-    case 'mv':
-      if (!args[1] || !args[2]) {
-        console.error('Usage: bun note.ts mv <old_name> <new_name>');
-        process.exit(1);
-      }
-      await moveFile(config, args[1], args[2]);
-      break;
-
-    case 'get':
-      if (!args[1]) {
-        console.error('Usage: bun note.ts get <remote_file> [local_file]');
-        process.exit(1);
-      }
-      await downloadFile(config, args[1], args[2]);
-      break;
-
-    case 'help':
-    default:
-      showHelp();
-      break;
-  }
+  console.log(formatTable(headers, rows));
+  console.log();
 }
 
-// Run the main function
-not3().catch((error) => {
-  console.error('❌ Error:', error);
+async function main(): Promise<void> {
+  const config = await loadConfig();
+
+  const [tcpResp, httpResp] = await Promise.all([
+    fetchFrp(config, "/api/proxy/tcp"),
+    fetchFrp(config, "/api/proxy/http"),
+  ]);
+
+  const tcpRows: string[][] = sortProxies(tcpResp.proxies || []).map((p) => [
+    p.name ?? "-",
+    p.status ?? "-",
+    p.conf?.remotePort?.toString() ?? "-",
+  ]);
+  await printTable("TCP PROXIES", ["NAME", "STATUS", "PORT"], tcpRows);
+
+  const httpRows: string[][] = sortProxies(httpResp.proxies || []).map((p) => [
+    p.name ?? "-",
+    p.status ?? "-",
+    Array.isArray(p.conf?.customDomains) ? p.conf.customDomains.join(",") : "",
+  ]);
+  await printTable(
+    "HTTP PROXIES",
+    ["NAME", "STATUS", "CUSTOM_DOMAIN"],
+    httpRows,
+  );
+}
+
+main().catch((err) => {
+  console.error("❌ Error:", err);
   process.exit(1);
 });
-
-export default not3;

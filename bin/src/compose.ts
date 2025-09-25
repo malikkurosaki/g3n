@@ -128,6 +128,7 @@ async function compose(name: string) {
     const composeFile = text(name);
     await fs.writeFile(`./compose.yml`, composeFile);
     Bun.spawnSync(["bash", "-c", generate(name)]);
+    console.log("✅ Compose file generated");
 }
 
 export default compose
