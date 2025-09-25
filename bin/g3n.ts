@@ -9,6 +9,8 @@ import compose from "./src/compose";
 import generateDockerfile from "./src/docker-file";
 import frp from "./src/frp";
 
+import { version } from '../package.json' assert { type: 'json' };
+
 interface CheckPortResult {
   port: number;
   open: boolean;
@@ -33,6 +35,7 @@ Commands:
   route        Generate routes.ts from AppRoutes.tsx
   compose      Generate compose.yml from name
   docker-file  Generate Dockerfile
+  frp          Show frp proxy list
 
 Options:
   --env    Path ke file .env (default: .env)
@@ -47,6 +50,9 @@ Examples:
   g3n route
   g3n compose <name>
   g3n docker-file
+  g3n frp
+
+Version: ${version}
 `;
 
 // Parse CLI arguments
