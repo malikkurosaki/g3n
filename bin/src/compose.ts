@@ -78,7 +78,7 @@ networks:
     `
 }
 
-const generate = (name: string, env: "staging" | "prod", port: number) => {
+const generate = (name: string, env: "staging" | "prod", port: string) => {
     return `
 #!/bin/bash
 
@@ -125,7 +125,7 @@ EOF
     `
 }
 
-async function compose(name: string, env: "staging" | "prod", port: number) {
+async function compose(name: string, env: "staging" | "prod", port: string) {
     const composeFile = text(name);
     await fs.writeFile(`./compose.yml`, composeFile);
     Bun.spawnSync(["bash", "-c", generate(name, env, port)]);
