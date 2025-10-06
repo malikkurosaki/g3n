@@ -39,7 +39,7 @@ Commands:
   compose      Generate compose.yml from name
   docker-file  Generate Dockerfile
   frp          Show frp proxy list
-  app-init     Generate app-init.ts
+  app-create   Generate app with Elysia and React
 
 Options:
   --env    Path ke file .env (default: .env)
@@ -55,7 +55,7 @@ Examples:
   g3n compose <name>
   g3n docker-file
   g3n frp
-  g3n app-init
+  g3n app-create <name>
 
 Version: ${version}
 `;
