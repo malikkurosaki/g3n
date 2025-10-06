@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import minimist from "minimist";
-import { generateEnvTypes } from "./generate/env.generate.js";
+import { generateEnvTypes } from "./bin/src/generate/env.generate.ts";
 import path from "path";
 import net from "net";
 

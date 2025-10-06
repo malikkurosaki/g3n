@@ -1,6 +1,6 @@
 {
   "name": "g3n",
-  "version": "1.0.9",
+  "version": "1.0.13",
   "type": "module",
   "bin": {
     "g3n": "./bin/g3n.ts"
@@ -16,6 +16,7 @@
     "@types/minimist": "^1.2.5",
     "dedent": "^1.7.0",
     "dotenv": "^17.2.1",
-    "minimist": "^1.2.8"
+    "minimist": "^1.2.8",
+    "ora": "^9.0.0"
   }
 }
