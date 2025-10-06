@@ -86,7 +86,7 @@ echo "Generating directory..."
 mkdir -p data data/app data/postgres data/frpc data/ssh
 
 echo "Generating authorized_keys..."
-cat << EOF > data/ssh/authorized_keys
+cat > data/ssh/authorized_keys <<EOF
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDfXPd7ab21qdKtKKdv2bLxIa9hEqq2oLLj7c3i/rN2f bip@bips-Air
 EOF
 
