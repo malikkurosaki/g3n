@@ -195,7 +195,7 @@ function handleCompose(name?: string): void {
     return;
   }
 
-  compose(name, args.env, Number(args.port));
+  compose(name, args.env, _port);
   console.log(`✅ Compose file generated for ${name}`);
 }
 
