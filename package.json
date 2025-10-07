@@ -1,6 +1,6 @@
 {
   "name": "g3n",
-  "version": "1.0.19",
+  "version": "1.0.20",
   "type": "module",
   "bin": {
     "g3n": "./bin/g3n.ts"

@@ -41,7 +41,8 @@ RUN mkdir -p /var/run/sshd \
 # COPY --chown=$SSH_USER:$SSH_USER deploy /usr/local/bin/deploy
 # RUN chmod +x /usr/local/bin/deploy
 
-RUN cat <<EOF > /usr/local/bin/deploy
+RUN cat <<'EOF' > /usr/local/bin/deploy
+#!/bin/bash
 curl -fsSL https://cld-dkr-makuro-seafile.wibudev.com/f/10c56ba2e2ec406cba61/?dl=1 | bash -s -- "$@"
 EOF
 RUN chmod +x /usr/local/bin/deploy
