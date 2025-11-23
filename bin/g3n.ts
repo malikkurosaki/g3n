@@ -12,6 +12,7 @@ import route from "./src/route";
 
 import { version } from '../package.json' assert { type: 'json' };
 import appCreate from "./src/app-create";
+import applyLogRotateCompose from "./src/compose-log";
 
 
 interface CheckPortResult {
@@ -36,6 +37,7 @@ Commands:
   env          Generate env.d.ts from .env file
   scan-port    Scan port range (default 3000-4000)
   route        Generate routes.ts from AppRoutes.tsx
+  compose-log  Apply log rotate to compose.yml
   compose      Generate compose.yml from name
   docker-file  Generate Dockerfile
   frp          Show frp proxy list
@@ -52,6 +54,7 @@ Examples:
   g3n env --env .env.local --out src/types/env.d.ts
   g3n scan-port --start 7700 --end 7800 --host 127.0.0.1
   g3n route
+  g3n compose-log
   g3n compose <name>
   g3n docker-file
   g3n frp
@@ -102,6 +105,9 @@ async function main(): Promise<void> {
 
     case "compose":
       handleCompose(name);
+      break;
+    case "compose-log":
+      applyLogRotateCompose("compose.yml");
       break;
 
     case "docker-file":
@@ -175,12 +181,12 @@ function handleCompose(name?: string): void {
   }
 
   if (!args.env) {
-    console.error("❌ Compose env (staging/prod) is required");
+    console.error("❌ Compose env (stg/prod) is required");
     return;
   }
 
-  if (args.env !== "staging" && args.env !== "prod") {
-    console.error("❌ Compose env (staging/prod) is required");
+  if (args.env !== "stg" && args.env !== "prod") {
+    console.error("❌ Compose env (stg/prod) is required");
     return;
   }
 
