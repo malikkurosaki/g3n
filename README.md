@@ -6,6 +6,7 @@
 
 To install the dependencies, run the following command:
 
+
 ```bash
 bun install
 ```
